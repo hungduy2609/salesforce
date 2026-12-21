@@ -1,4 +1,5 @@
 import {
+  Prisma,
   ContactStatus as DbContactStatus,
   LeadStatus as DbLeadStatus,
   OpportunityStage as DbOpportunityStage
@@ -54,6 +55,23 @@ export async function PUT(request: Request) {
   if (auth.response) return auth.response;
 
   const body = (await request.json()) as SaveBody;
+
+  try {
+    await saveRecord(body);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const fields = (error.meta?.target as string[] | undefined) ?? [];
+      const field = fields.includes("email") ? "email" : fields.join(", ") || "value";
+      return NextResponse.json({ error: `Another ${body.object} already uses this ${field}`, field }, { status: 409 });
+    }
+    console.error("[crm/records PUT] failed", error);
+    return NextResponse.json({ error: "Server error while saving" }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
+
+async function saveRecord(body: SaveBody) {
 
   if (body.object === "account") {
     const account = body.record;
@@ -154,8 +172,6 @@ export async function PUT(request: Request) {
       }
     });
   }
-
-  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {

@@ -48,7 +48,7 @@ export function RecordModal({ data, modal, currentUser, ownerUsers, canTransferO
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextErrors = validateForm(modal.object, values);
+    const nextErrors = validateForm(modal.object, values, data, modal.mode === "edit" ? modal.id : undefined);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length === 0) onSave(modal.object, modal.mode, values, modal.id);
   }

@@ -189,7 +189,7 @@ export function formFields(object: CrmObject, data: CrmData, values: Record<stri
   const contactOptions = [{ value: "", label: "None" }, ...contacts.map((contact) => ({ value: contact.id, label: fullName(contact) }))];
   if (object === "account") return [field("name", "Account Name", "text", true), field("industry", "Industry"), field("website", "Website", "url"), field("phone", "Phone"), ownerField];
   if (object === "contact") return [field("firstName", "First Name"), field("lastName", "Last Name", "text", true), selectField("accountId", "Account", accountOptions, true), field("title", "Title"), field("department", "Department"), field("email", "Email", "email", true), field("phone", "Phone"), field("mobile", "Mobile"), selectField("status", "Status", ["Active", "Inactive"].map(option), true), ownerField];
-  if (object === "lead") return [field("firstName", "First Name"), field("lastName", "Last Name", "text", true), field("company", "Company", "text", true), field("title", "Title"), field("email", "Email", "email"), field("phone", "Phone"), field("source", "Lead Source"), selectField("status", "Status", ["New", "Working", "Qualified", "Converted", "Lost"].map(option), true), ownerField];
+  if (object === "lead") return [field("firstName", "First Name"), field("lastName", "Last Name", "text", true), field("company", "Company", "text", true), field("title", "Title"), field("email", "Email", "email", true), field("phone", "Phone"), field("source", "Lead Source"), selectField("status", "Status", ["New", "Working", "Qualified", "Converted", "Lost"].map(option), true), ownerField];
   return [field("name", "Opportunity Name", "text", true, true), selectField("accountId", "Account", accountOptions, true), selectField("contactId", "Contact", contactOptions), field("amount", "Amount", "number", true), selectField("stage", "Stage", opportunityStages.map(option), true), field("closeDate", "Close Date", "date", true), ownerField];
 }
 
@@ -212,11 +212,16 @@ export function formDefaults(object: CrmObject, source: RecordItem | undefined, 
   return { name: record ? `${record.name}${suffix}` : "", accountId: record?.accountId ?? data.accounts[0]?.id ?? "", contactId: record?.contactId ?? "", amount: String(record?.amount ?? 0), stage: record?.stage ?? "Prospecting", closeDate: record?.closeDate ?? today(), owner: mode === "create" ? defaultOwner : record?.owner ?? defaultOwner };
 }
 
-export function validateForm(object: CrmObject, values: Record<string, string>) {
+export function validateForm(object: CrmObject, values: Record<string, string>, data?: CrmData, editingId?: string) {
   const errors: Record<string, string> = {};
-  const required = object === "account" ? ["name"] : object === "contact" ? ["lastName", "email", "accountId"] : object === "lead" ? ["lastName", "company"] : ["name", "accountId", "amount", "closeDate"];
+  const required = object === "account" ? ["name"] : object === "contact" ? ["lastName", "email", "accountId"] : object === "lead" ? ["lastName", "company", "email"] : ["name", "accountId", "amount", "closeDate"];
   required.forEach((key) => { if (!values[key]?.trim()) errors[key] = "Required"; });
   if (values.email && !/^\S+@\S+\.\S+$/.test(values.email)) errors.email = "Enter a valid email";
+  if (!errors.email && data && (object === "lead" || object === "contact")) {
+    const email = values.email.trim().toLowerCase();
+    const records: { id: string; email: string }[] = object === "lead" ? data.leads : data.contacts;
+    if (records.some((record) => record.id !== editingId && record.email.trim().toLowerCase() === email)) errors.email = "Email is already in use";
+  }
   if (object === "opportunity" && Number.isNaN(Number(values.amount))) errors.amount = "Enter a valid amount";
   return errors;
 }
@@ -367,7 +372,12 @@ export async function saveRecordToDatabase(object: CrmObject, record: Persistabl
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ object, record })
     });
-    if (!response.ok) throw new Error("Failed to persist record");
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      setToast(body?.error ? `Not saved: ${body.error}` : "Saved locally, database sync failed");
+      onSynced?.();
+      return;
+    }
     onSynced?.();
   } catch {
     setToast("Saved locally, database sync failed");
@@ -553,6 +563,7 @@ const japaneseLabels: Record<string, string> = {
   "New": "新規",
   "Required": "必須です",
   "Enter a valid email": "有効なメールアドレスを入力してください",
+  "Email is already in use": "このメールアドレスは既に使用されています",
   "Enter a valid amount": "有効な金額を入力してください",
   "Only managers and admins can change Owner.": "所有者の変更はマネージャーと管理者のみ可能です。",
   "Select all rows": "すべての行を選択",
