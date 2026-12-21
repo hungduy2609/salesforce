@@ -9,12 +9,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
-  const { email, password } = (await request.json()) as { email?: string; password?: string };
+  let body: { email?: string; password?: string };
+  try {
+    body = (await request.json()) as { email?: string; password?: string };
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+  const { email, password } = body;
 
   if (!email || !password) {
     return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
   }
 
+  try {
+    return await login(email, password);
+  } catch (error) {
+    console.error("[auth/login] failed", error);
+    return NextResponse.json({ error: "Login failed due to a server error" }, { status: 500 });
+  }
+}
+
+async function login(email: string, password: string) {
   const user = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
 
   if (!user || !verifyPassword(password, user.passwordHash)) {
