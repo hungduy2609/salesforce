@@ -9,6 +9,7 @@ import {
   Badge,
   EmptyState,
   ObjectHeader,
+  SelectCheckbox,
   activityRelatedHref,
   activitySearchText,
   capitalize,
@@ -17,6 +18,7 @@ import {
   translateValue
 } from "../workspace/helpers";
 import type { Actions, CrmPermissions, SortState } from "../workspace/types";
+import { useRowSelection } from "../workspace/useRowSelection";
 
 export function ActivitiesView({ data, actions, permissions }: { data: CrmData; actions: Actions; permissions: CrmPermissions }) {
   const locale = useLocale() as Locale;
@@ -37,6 +39,18 @@ export function ActivitiesView({ data, actions, permissions }: { data: CrmData; 
 
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const visible = rows.slice((page - 1) * pageSize, page * pageSize);
+  const allIds = useMemo(() => data.activities.map((activity) => activity.id), [data.activities]);
+  const selection = useRowSelection(allIds, visible.map((activity) => activity.id));
+
+  function deleteSelected() {
+    const ids = selection.selectedIds;
+    if (!ids.length) return;
+    const label = ids.length === 1
+      ? data.activities.find((activity) => activity.id === ids[0])?.subject ?? tActivities("title")
+      : tCommon("bulkLabel", { count: ids.length, object: tActivities("title") });
+    actions.openDeleteMany("activity", ids, label);
+  }
+
   const filterOptions = ["Open", "Completed", "Call", "Task", "Note", "Email", "lead", "account", "contact", "opportunity"];
 
   function toggleSort(key: string) {
@@ -90,11 +104,19 @@ export function ActivitiesView({ data, actions, permissions }: { data: CrmData; 
           <button className="button ghost" data-testid="btn-refresh-activity" onClick={() => setPage(1)}>{tCommon("refresh")}</button>
         </div>
 
+        {permissions.canDelete && selection.count > 0 ? (
+          <div className="bulk-bar" data-testid="bulk-bar-activities">
+            <span data-testid="bulk-count-activities">{tCommon("selectedCount", { count: selection.count })}</span>
+            <button className="button ghost" data-testid="btn-clear-selection-activity" onClick={selection.clear}>{tCommon("clearSelection")}</button>
+            <button className="button danger" data-testid="btn-delete-selected-activity" onClick={deleteSelected}>{tCommon("deleteSelected", { count: selection.count })}</button>
+          </div>
+        ) : null}
+
         <div className="table-wrap">
           <table data-testid="table-activities">
             <thead>
               <tr>
-                <th><input aria-label={tCommon("selectAllActivities")} type="checkbox" /></th>
+                <th>{permissions.canDelete ? <SelectCheckbox label={tCommon("selectAllActivities")} testId="checkbox-activity-select-all" {...selection.head} /> : <input aria-label={tCommon("selectAllActivities")} type="checkbox" disabled />}</th>
                 {[ ["subject", "Subject"], ["type", "Type"], ["related", "Related To"], ["dueDate", "Due Date"], ["status", "Status"], ["createdBy", "Assigned To"] ].map(([key, label]) => (
                   <th key={key}><button onClick={() => toggleSort(key)}>{translateValue(label, locale)}{sort.key === key ? (sort.direction === "asc" ? " ↑" : " ↓") : ""}</button></th>
                 ))}
@@ -103,8 +125,8 @@ export function ActivitiesView({ data, actions, permissions }: { data: CrmData; 
             </thead>
             <tbody>
               {visible.length ? visible.map((activity) => (
-                <tr key={activity.id} data-testid="row-activity">
-                  <td><input aria-label={tCommon("selectRecord", { record: activity.subject })} type="checkbox" /></td>
+                <tr key={activity.id} data-testid="row-activity" className={selection.isSelected(activity.id) ? "selected" : undefined}>
+                  <td>{permissions.canDelete ? <SelectCheckbox label={tCommon("selectRecord", { record: activity.subject })} testId="checkbox-activity-row" checked={selection.isSelected(activity.id)} onToggle={() => selection.toggle(activity.id)} /> : <input aria-label={tCommon("selectRecord", { record: activity.subject })} type="checkbox" disabled />}</td>
                   <td data-testid="cell-activity-name"><strong>{activity.subject}</strong><small className="cell-note">{activity.description || tCommon("noDescription")}</small></td>
                   <td><Badge value={activity.type} /></td>
                   <td><Link href={activityRelatedHref(activity)}>{relatedLabel(activity, data)}</Link><small className="cell-note">{translateValue(activity.relatedType, locale)}</small></td>

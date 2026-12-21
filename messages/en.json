@@ -88,12 +88,17 @@
     "saving": "Saving...",
     "deleting": "Deleting...",
     "converting": "Converting...",
-    "loggingOut": "Logging out..."
+    "loggingOut": "Logging out...",
+    "selectedCount": "{count} selected",
+    "clearSelection": "Clear selection",
+    "deleteSelected": "Delete selected ({count})",
+    "bulkLabel": "{count} {object}"
   },
   "modals": {
     "confirmDelete": "Confirm delete",
     "deleteTitle": "Delete {label}?",
     "deleteBody": "This removes the selected record from the local seeded workspace.",
+    "deleteManyBody": "This removes the {count} selected records from the local seeded workspace.",
     "saveActivity": "Save Activity",
     "editActivity": "Edit Activity",
     "newActivity": "New Activity",

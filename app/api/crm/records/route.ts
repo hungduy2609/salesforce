@@ -166,21 +166,36 @@ export async function DELETE(request: Request) {
   const auth = await requireCrmPermission("delete");
   if (auth.response) return auth.response;
 
-  const { object, id } = (await request.json()) as { object: CrmObject | "activity"; id: string };
+  const body = (await request.json()) as { object: CrmObject | "activity"; id?: string; ids?: string[] };
+  const object = body.object;
+  const ids = [...new Set(body.ids ?? (body.id ? [body.id] : []))].filter((value) => typeof value === "string" && value);
 
-  if (object === "activity") {
-    await prisma.activity.delete({ where: { id } });
-    return NextResponse.json({ ok: true });
+  if (!ids.length) {
+    return NextResponse.json({ error: "No record ids provided" }, { status: 400 });
   }
 
-  await prisma.activity.deleteMany({ where: { relatedType: activityObjectMap[object], relatedId: id } });
+  if (object === "activity") {
+    await prisma.activity.deleteMany({ where: { id: { in: ids } } });
+    return NextResponse.json({ ok: true, count: ids.length });
+  }
 
-  if (object === "account") await prisma.account.delete({ where: { id } });
-  if (object === "contact") await prisma.contact.delete({ where: { id } });
-  if (object === "lead") await prisma.lead.delete({ where: { id } });
-  if (object === "opportunity") await prisma.opportunity.delete({ where: { id } });
+  if (!(object in activityObjectMap)) {
+    return NextResponse.json({ error: "Unknown object" }, { status: 400 });
+  }
 
-  return NextResponse.json({ ok: true });
+  const where = { id: { in: ids } };
+  await prisma.$transaction([
+    prisma.activity.deleteMany({ where: { relatedType: activityObjectMap[object], relatedId: { in: ids } } }),
+    object === "account"
+      ? prisma.account.deleteMany({ where })
+      : object === "contact"
+        ? prisma.contact.deleteMany({ where })
+        : object === "lead"
+          ? prisma.lead.deleteMany({ where })
+          : prisma.opportunity.deleteMany({ where })
+  ]);
+
+  return NextResponse.json({ ok: true, count: ids.length });
 }
 
 function toDate(value: string) {

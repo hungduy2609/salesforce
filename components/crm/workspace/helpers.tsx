@@ -91,23 +91,49 @@ export function Badge({ value }: { value: string }) {
   return <span className={`badge ${slug(value)}`}>{translateValue(value, locale)}</span>;
 }
 
-export function tableHead(object: CrmObject, sort: SortState, onSort: (key: string) => void, locale: Locale) {
+export type HeadSelection = { checked: boolean; indeterminate: boolean; disabled: boolean; onToggle: () => void };
+export type RowSelection = { checked: boolean; onToggle: () => void };
+
+export function SelectCheckbox({ label, checked, indeterminate = false, disabled = false, onToggle, testId }: { label: string; checked: boolean; indeterminate?: boolean; disabled?: boolean; onToggle: () => void; testId?: string }) {
+  return (
+    <input
+      aria-label={label}
+      data-testid={testId}
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      ref={(element) => {
+        if (element) element.indeterminate = indeterminate;
+      }}
+      onChange={onToggle}
+    />
+  );
+}
+
+export function tableHead(object: CrmObject, sort: SortState, onSort: (key: string) => void, locale: Locale, selection?: HeadSelection) {
   const columns = {
     account: [["name", "Account Name"], ["industry", "Industry"], ["website", "Website"], ["phone", "Phone"], ["owner", "Owner"], ["createdAt", "Created Date"]],
     contact: [["name", "Name"], ["account", "Account"], ["title", "Title"], ["email", "Email"], ["status", "Status"], ["owner", "Owner"]],
     lead: [["name", "Name"], ["company", "Company"], ["title", "Title"], ["email", "Email"], ["source", "Lead Source"], ["status", "Status"], ["owner", "Owner"]],
     opportunity: [["name", "Opportunity Name"], ["account", "Account"], ["stage", "Stage"], ["amount", "Amount"], ["closeDate", "Close Date"], ["owner", "Owner"]]
   }[object];
-  return <tr><th><input aria-label={translateValue("Select all rows", locale)} type="checkbox" /></th>{columns.map(([key, label]) => <th key={key}><button onClick={() => onSort(key)}>{translateValue(label, locale)}{sort.key === key ? (sort.direction === "asc" ? " ↑" : " ↓") : ""}</button></th>)}<th>{translateValue("Actions", locale)}</th></tr>;
+  const selectAll = selection
+    ? <SelectCheckbox label={translateValue("Select all rows", locale)} testId={`checkbox-${objectMeta[object].test}-select-all`} {...selection} />
+    : <input aria-label={translateValue("Select all rows", locale)} type="checkbox" disabled />;
+  return <tr><th>{selectAll}</th>{columns.map(([key, label]) => <th key={key}><button onClick={() => onSort(key)}>{translateValue(label, locale)}{sort.key === key ? (sort.direction === "asc" ? " ↑" : " ↓") : ""}</button></th>)}<th>{translateValue("Actions", locale)}</th></tr>;
 }
 
-export function tableRow(object: CrmObject, record: RecordItem, data: CrmData, actions: Actions, permissions: CrmPermissions, locale: Locale) {
+export function tableRow(object: CrmObject, record: RecordItem, data: CrmData, actions: Actions, permissions: CrmPermissions, locale: Locale, selection?: RowSelection) {
   const meta = objectMeta[object];
   const href = `${meta.listPath}/${record.id}`;
   const cells = tableCells(object, record, data);
   return (
-    <tr key={record.id} data-testid={`row-${meta.test}`}>
-      <td><input aria-label={translateValue("Select {record}", locale).replace("{record}", displayName(object, record, data))} type="checkbox" /></td>
+    <tr key={record.id} data-testid={`row-${meta.test}`} className={selection?.checked ? "selected" : undefined}>
+      <td>
+        {selection
+          ? <SelectCheckbox label={translateValue("Select {record}", locale).replace("{record}", displayName(object, record, data))} testId={`checkbox-${meta.test}-row`} {...selection} />
+          : <input aria-label={translateValue("Select {record}", locale).replace("{record}", displayName(object, record, data))} type="checkbox" disabled />}
+      </td>
       {cells.map((cell, index) => (
         <td key={`${record.id}-${cell.label}`} data-testid={index === 0 ? `cell-${meta.test}-name` : undefined}>
           {index === 0 ? <Link href={href}>{cell.value}</Link> : cell.badge ? <Badge value={cell.value} /> : cell.value}
@@ -348,12 +374,12 @@ export async function saveRecordToDatabase(object: CrmObject, record: Persistabl
   }
 }
 
-export async function deleteFromDatabase(object: CrmObject | "activity", id: string, setToast: (value: string) => void, onSynced?: () => void) {
+export async function deleteFromDatabase(object: CrmObject | "activity", ids: string[], setToast: (value: string) => void, onSynced?: () => void) {
   try {
     const response = await fetch("/api/crm/records", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ object, id })
+      body: JSON.stringify({ object, ids })
     });
     if (!response.ok) throw new Error("Failed to delete record");
     onSynced?.();

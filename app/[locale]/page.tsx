@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
-import type { Locale } from "@/i18n/routing";
+import { CrmHomeClient } from "@/components/crm-home/CrmHomeClient";
 
-export default function IndexPage({ params }: { params: { locale: Locale } }) {
-  redirect(`/${params.locale}/app/home`);
+export default function IndexPage() {
+  return <CrmHomeClient />;
 }

@@ -88,12 +88,17 @@
     "saving": "保存中...",
     "deleting": "削除中...",
     "converting": "変換中...",
-    "loggingOut": "ログアウト中..."
+    "loggingOut": "ログアウト中...",
+    "selectedCount": "{count}件選択中",
+    "clearSelection": "選択を解除",
+    "deleteSelected": "選択した項目を削除（{count}件）",
+    "bulkLabel": "{count}件の{object}"
   },
   "modals": {
     "confirmDelete": "削除の確認",
     "deleteTitle": "{label}を削除しますか？",
     "deleteBody": "選択したレコードをローカルのシードワークスペースから削除します。",
+    "deleteManyBody": "選択した{count}件のレコードをローカルのシードワークスペースから削除します。",
     "saveActivity": "活動を保存",
     "editActivity": "活動を編集",
     "newActivity": "新規活動",

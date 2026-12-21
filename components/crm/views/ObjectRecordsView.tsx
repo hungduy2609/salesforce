@@ -26,6 +26,7 @@ import {
 } from "../workspace/helpers";
 import type { Actions, CrmPermissions, RecordItem, SortState } from "../workspace/types";
 import { objectMeta } from "../workspace/types";
+import { useRowSelection } from "../workspace/useRowSelection";
 
 export function ObjectRecordsView({ object, recordId, data, actions, permissions }: { object: CrmObject; recordId?: string; data: CrmData; actions: Actions; permissions: CrmPermissions }) {
   if (recordId) return <RecordDetail object={object} id={recordId} data={data} actions={actions} permissions={permissions} />;
@@ -55,6 +56,17 @@ function ObjectList({ object, data, actions, permissions }: { object: CrmObject;
   const visible = rows.slice((page - 1) * pageSize, page * pageSize);
   const singular = translateObject(object, false, locale);
   const plural = translateObject(object, true, locale);
+  const allIds = useMemo(() => records.map((record) => record.id), [records]);
+  const selection = useRowSelection(allIds, visible.map((record) => record.id));
+
+  function deleteSelected() {
+    const ids = selection.selectedIds;
+    if (!ids.length) return;
+    const label = ids.length === 1
+      ? displayName(object, findById(records, ids[0]) as RecordItem, data)
+      : tCommon("bulkLabel", { count: ids.length, object: plural });
+    actions.openDeleteMany(object, ids, label);
+  }
 
   function toggleSort(key: string) {
     setSort((current) => ({ key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc" }));
@@ -111,11 +123,19 @@ function ObjectList({ object, data, actions, permissions }: { object: CrmObject;
           <button className="button ghost" data-testid={`btn-refresh-${meta.test}`} onClick={() => setPage(1)}>{tCommon("refresh")}</button>
         </div>
 
+        {permissions.canDelete && selection.count > 0 ? (
+          <div className="bulk-bar" data-testid={`bulk-bar-${meta.test}s`}>
+            <span data-testid={`bulk-count-${meta.test}s`}>{tCommon("selectedCount", { count: selection.count })}</span>
+            <button className="button ghost" data-testid={`btn-clear-selection-${meta.test}`} onClick={selection.clear}>{tCommon("clearSelection")}</button>
+            <button className="button danger" data-testid={`btn-delete-selected-${meta.test}`} onClick={deleteSelected}>{tCommon("deleteSelected", { count: selection.count })}</button>
+          </div>
+        ) : null}
+
         <div className="table-wrap">
           <table data-testid={`table-${meta.test}s`}>
-            <thead>{tableHead(object, sort, toggleSort, locale)}</thead>
+            <thead>{tableHead(object, sort, toggleSort, locale, permissions.canDelete ? selection.head : undefined)}</thead>
             <tbody>
-              {visible.length ? visible.map((record) => tableRow(object, record, data, actions, permissions, locale)) : (
+              {visible.length ? visible.map((record) => tableRow(object, record, data, actions, permissions, locale, permissions.canDelete ? { checked: selection.isSelected(record.id), onToggle: () => selection.toggle(record.id) } : undefined)) : (
                 <tr>
                   <td colSpan={8}>
                     <EmptyState object={singular} onCreate={permissions.canWrite ? () => actions.openCreate(object) : undefined} />

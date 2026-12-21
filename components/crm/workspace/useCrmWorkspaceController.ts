@@ -82,7 +82,12 @@ export function useCrmWorkspaceController({
     },
     openDelete: (object: CrmObject | "activity", id: string, label: string) => {
       if (!resolvedPermissions.canDelete) return setToast(tToast("cannotDeleteData"));
-      setDeleteTarget({ object, id, label });
+      setDeleteTarget({ object, ids: [id], label });
+    },
+    openDeleteMany: (object: CrmObject | "activity", ids: string[], label: string) => {
+      if (!resolvedPermissions.canDelete) return setToast(tToast("cannotDeleteData"));
+      if (!ids.length) return;
+      setDeleteTarget({ object, ids, label });
     },
     openActivity: (relatedType: CrmObject, relatedId: string, type: ActivityType) => {
       if (!resolvedPermissions.canWrite) return setToast(tToast("cannotCreateActivities"));
@@ -119,31 +124,27 @@ export function useCrmWorkspaceController({
   function confirmDelete() {
     if (!deleteTarget) return;
     const target = deleteTarget;
+    const ids = new Set(target.ids);
 
     setData((current) => {
       if (target.object === "activity") {
-        return { ...current, activities: current.activities.filter((activity) => activity.id !== target.id) };
+        return { ...current, activities: current.activities.filter((activity) => !ids.has(activity.id)) };
       }
+      const isDeletedRelation = (activity: Activity) => activity.relatedType === target.object && ids.has(activity.relatedId);
       if (target.object === "account") {
-        const contacts = current.contacts.filter((contact) => contact.accountId !== target.id);
-        const opportunities = current.opportunities.filter((opportunity) => opportunity.accountId !== target.id);
         return {
           ...current,
-          accounts: current.accounts.filter((account) => account.id !== target.id),
-          contacts,
-          opportunities,
-          activities: current.activities.filter(
-            (activity) => !(activity.relatedType === "account" && activity.relatedId === target.id)
-          )
+          accounts: current.accounts.filter((account) => !ids.has(account.id)),
+          contacts: current.contacts.filter((contact) => !ids.has(contact.accountId)),
+          opportunities: current.opportunities.filter((opportunity) => !ids.has(opportunity.accountId)),
+          activities: current.activities.filter((activity) => !isDeletedRelation(activity))
         };
       }
       const key = collectionKey(target.object);
       return {
         ...current,
-        [key]: current[key].filter((record) => record.id !== target.id),
-        activities: current.activities.filter(
-          (activity) => !(activity.relatedType === target.object && activity.relatedId === target.id)
-        )
+        [key]: current[key].filter((record) => !ids.has(record.id)),
+        activities: current.activities.filter((activity) => !isDeletedRelation(activity))
       } as CrmData;
     });
     setToast(tToast("deleted", { label: target.label }));
@@ -151,7 +152,7 @@ export function useCrmWorkspaceController({
 
     if (resolvedDatabaseEnabled) {
       setBusyMessage(tCommon("deleting"));
-      void deleteFromDatabase(target.object, target.id, setToast, () => router.refresh()).finally(() => setBusyMessage(""));
+      void deleteFromDatabase(target.object, target.ids, setToast, () => router.refresh()).finally(() => setBusyMessage(""));
     }
   }
 

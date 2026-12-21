@@ -11,7 +11,7 @@ export function ConfirmDeleteModal({ target, onCancel, onConfirm }: { target: No
     <div className="modal-backdrop" role="presentation">
       <section className="modal compact" data-testid="modal-confirm-delete" role="dialog" aria-modal="true">
         <div className="modal-header"><div><p className="eyebrow">{tModal("confirmDelete")}</p><h2>{tModal("deleteTitle", { label: target.label })}</h2></div></div>
-        <p className="muted">{tModal("deleteBody")}</p>
+        <p className="muted">{target.ids.length > 1 ? tModal("deleteManyBody", { count: target.ids.length }) : tModal("deleteBody")}</p>
         <div className="modal-footer"><button className="button" data-testid="btn-cancel-delete" onClick={onCancel}>{tCommon("cancel")}</button><button className="button danger" data-testid="btn-confirm-delete" onClick={onConfirm}>{tCommon("delete")}</button></div>
       </section>
     </div>

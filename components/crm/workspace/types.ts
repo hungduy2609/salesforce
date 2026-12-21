@@ -13,7 +13,7 @@ import type {
 
 export type RecordMode = "create" | "edit" | "clone";
 export type ModalState = { object: CrmObject; mode: RecordMode; id?: string } | null;
-export type DeleteState = { object: CrmObject | "activity"; id: string; label: string } | null;
+export type DeleteState = { object: CrmObject | "activity"; ids: string[]; label: string } | null;
 export type ActivityModalState = {
   mode: "create" | "edit";
   relatedType?: CrmObject;
@@ -44,6 +44,7 @@ export type Actions = {
   openEdit: (object: CrmObject, id: string) => void;
   openClone: (object: CrmObject, id: string) => void;
   openDelete: (object: CrmObject | "activity", id: string, label: string) => void;
+  openDeleteMany: (object: CrmObject | "activity", ids: string[], label: string) => void;
   openActivity: (relatedType: CrmObject, relatedId: string, type: ActivityType) => void;
   openCreateActivity: () => void;
   openEditActivity: (id: string) => void;
