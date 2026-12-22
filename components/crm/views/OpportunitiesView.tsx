@@ -3,8 +3,9 @@
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
+import { useState, type DragEvent } from "react";
 import { opportunityStages } from "@/lib/seed";
-import type { CrmData } from "@/lib/types";
+import type { CrmData, OpportunityStage } from "@/lib/types";
 import { ObjectHeader, accountName, currency, slug, translateValue } from "../workspace/helpers";
 import type { Actions, CrmPermissions } from "../workspace/types";
 import { ObjectRecordsView } from "./ObjectRecordsView";
@@ -18,6 +19,40 @@ function OpportunityKanban({ data, actions, permissions }: { data: CrmData; acti
   const locale = useLocale() as Locale;
   const tKanban = useTranslations("kanban");
   const tHome = useTranslations("home");
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropStage, setDropStage] = useState<OpportunityStage | null>(null);
+
+  function endDrag() {
+    setDraggingId(null);
+    setDropStage(null);
+  }
+
+  function handleDragStart(event: DragEvent, id: string) {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", id);
+    setDraggingId(id);
+  }
+
+  function handleDragOver(event: DragEvent, stage: OpportunityStage) {
+    if (!draggingId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDropStage(stage);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLElement>) {
+    // Moving between cards inside the column also fires dragleave.
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropStage(null);
+  }
+
+  function handleDrop(event: DragEvent, stage: OpportunityStage) {
+    if (!draggingId) return;
+    event.preventDefault();
+    actions.moveOpportunity(draggingId, stage);
+    // The card remounts in its new column, so its dragend may never reach React.
+    endDrag();
+  }
+
   return (
     <section className="page-stack" data-testid="page-opportunity-kanban">
       <ObjectHeader title={tKanban("title")} subtitle={tKanban("subtitle")}>
@@ -28,13 +63,28 @@ function OpportunityKanban({ data, actions, permissions }: { data: CrmData; acti
           const cards = data.opportunities.filter((opportunity) => opportunity.stage === stage);
           const total = cards.reduce((sum, opportunity) => sum + opportunity.amount, 0);
           return (
-            <section className="kanban-column" key={stage} data-testid={`kanban-column-${slug(stage)}`}>
+            <section
+              className={`kanban-column${dropStage === stage ? " drop-target" : ""}`}
+              key={stage}
+              data-testid={`kanban-column-${slug(stage)}`}
+              onDragOver={(event) => handleDragOver(event, stage)}
+              onDragLeave={handleDragLeave}
+              onDrop={(event) => handleDrop(event, stage)}
+            >
               <div className="kanban-column-header">
                 <h2>{translateValue(stage, locale)}</h2>
                 <span>{currency(total)}</span>
               </div>
               {cards.map((opportunity) => (
-                <Link className="kanban-card" href={`/app/opportunities/${opportunity.id}`} key={opportunity.id} data-testid="kanban-card-opportunity">
+                <Link
+                  className={`kanban-card${draggingId === opportunity.id ? " dragging" : ""}`}
+                  href={`/app/opportunities/${opportunity.id}`}
+                  key={opportunity.id}
+                  data-testid="kanban-card-opportunity"
+                  draggable={permissions.canWrite}
+                  onDragStart={(event) => handleDragStart(event, opportunity.id)}
+                  onDragEnd={endDrag}
+                >
                   <strong>{opportunity.name}</strong>
                   <span>{currency(opportunity.amount)}</span>
                   <small>{accountName(opportunity.accountId, data)} / {opportunity.owner}</small>

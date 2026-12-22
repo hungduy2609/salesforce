@@ -178,6 +178,8 @@
     "cannotEditActivities": "このロールでは活動を編集できません",
     "cannotConvertLeads": "このロールではリードを変換できません",
     "recordSaved": "{object}を{action}しました",
+    "opportunityMoved": "{name}を{stage}に移動しました",
+    "opportunityMoveFailed": "{name}を移動できませんでした。変更は元に戻されました。",
     "created": "作成",
     "updated": "更新",
     "deleted": "{label}を削除しました",

@@ -8,6 +8,7 @@ import type {
   CrmObject,
   Lead,
   Opportunity,
+  OpportunityStage,
   ViewName
 } from "@/lib/types";
 
@@ -49,6 +50,7 @@ export type Actions = {
   openCreateActivity: () => void;
   openEditActivity: (id: string) => void;
   openConvertLead: (leadId: string) => void;
+  moveOpportunity: (id: string, stage: OpportunityStage) => void;
 };
 
 export type FieldDef = {

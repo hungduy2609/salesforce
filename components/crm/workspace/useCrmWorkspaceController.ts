@@ -1,7 +1,7 @@
 "use client";
 
 import { seedData } from "@/lib/seed";
-import type { Activity, ActivityType, CrmData, CrmObject, Lead } from "@/lib/types";
+import type { Activity, ActivityType, CrmData, CrmObject, Lead, Opportunity, OpportunityStage } from "@/lib/types";
 import type { UserRole } from "@prisma/client";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -104,8 +104,34 @@ export function useCrmWorkspaceController({
     openConvertLead: (leadId: string) => {
       if (!resolvedPermissions.canWrite) return setToast(tToast("cannotConvertLeads"));
       setConvertModal({ leadId });
+    },
+    moveOpportunity: (id: string, stage: OpportunityStage) => {
+      if (!resolvedPermissions.canWrite) return setToast(tToast("cannotEditRecords"));
+      void moveOpportunity(id, stage);
     }
   };
+
+  async function moveOpportunity(id: string, stage: OpportunityStage) {
+    const previous = findById(data.opportunities, id);
+    if (!previous || previous.stage === stage || isBusy) return;
+
+    const replaceOpportunity = (record: Opportunity) =>
+      setData((current) => ({ ...current, opportunities: upsert(current.opportunities, record, true) }));
+    const moved: Opportunity = { ...previous, stage, updatedAt: today() };
+
+    replaceOpportunity(moved);
+    if (resolvedDatabaseEnabled) {
+      setBusyMessage(tCommon("saving"));
+      // No router.refresh() on success: a late refresh could overwrite the next card the user drags.
+      const saved = await saveRecordToDatabase("opportunity", moved, () => undefined).finally(() => setBusyMessage(""));
+      if (!saved) {
+        replaceOpportunity(previous);
+        setToast(tToast("opportunityMoveFailed", { name: previous.name }));
+        return;
+      }
+    }
+    setToast(tToast("opportunityMoved", { name: previous.name, stage: translateValue(stage, locale) }));
+  }
 
   function saveRecord(object: CrmObject, mode: RecordMode, values: Record<string, string>, id?: string) {
     const now = today();

@@ -414,6 +414,10 @@ dd { margin: 0; font-weight: 900; overflow-wrap: anywhere; }
 .kanban-card:hover { transform: translateY(-3px) rotate(-0.35deg); box-shadow: var(--shadow); }
 .kanban-card span { color: var(--success); font-weight: 900; }
 .kanban-card small { color: var(--muted); }
+.kanban-card[draggable="true"] { cursor: grab; }
+.kanban-card.dragging { opacity: 0.45; }
+.kanban-column { transition: border-color 160ms ease, background 160ms ease; }
+.kanban-column.drop-target { border-color: var(--primary); background: var(--primary-soft); }
 
 .report-card { padding: 22px; border-radius: 22px; }
 .bar-row { display: grid; grid-template-columns: 150px minmax(120px, 1fr) 100px; align-items: center; gap: 14px; padding: 10px 0; }

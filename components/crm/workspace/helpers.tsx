@@ -365,7 +365,7 @@ export function buildRecordChange(
   return { nextData: { ...current, opportunities: upsert(current.opportunities, record, mode === "edit") }, record };
 }
 
-export async function saveRecordToDatabase(object: CrmObject, record: PersistableRecord, setToast: (value: string) => void, onSynced?: () => void) {
+export async function saveRecordToDatabase(object: CrmObject, record: PersistableRecord, setToast: (value: string) => void, onSynced?: () => void): Promise<boolean> {
   try {
     const response = await fetch("/api/crm/records", {
       method: "PUT",
@@ -376,11 +376,13 @@ export async function saveRecordToDatabase(object: CrmObject, record: Persistabl
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
       setToast(body?.error ? `Not saved: ${body.error}` : "Saved locally, database sync failed");
       onSynced?.();
-      return;
+      return false;
     }
     onSynced?.();
+    return true;
   } catch {
     setToast("Saved locally, database sync failed");
+    return false;
   }
 }
 

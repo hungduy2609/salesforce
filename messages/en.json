@@ -178,6 +178,8 @@
     "cannotEditActivities": "Your role does not allow editing activities",
     "cannotConvertLeads": "Your role does not allow converting leads",
     "recordSaved": "{object} {action}",
+    "opportunityMoved": "{name} moved to {stage}",
+    "opportunityMoveFailed": "{name} could not be moved. The change was undone.",
     "created": "created",
     "updated": "updated",
     "deleted": "{label} deleted",
