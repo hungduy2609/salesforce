@@ -41,7 +41,7 @@ function ObjectList({ object, data, actions, permissions }: { object: CrmObject;
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState<SortState>({ key: "name", direction: "asc" });
   const [page, setPage] = useState(1);
-  const pageSize = 4;
+  const pageSize = 10;
   const meta = objectMeta[object];
   const records = recordsForObject(data, object);
   const filterOptions = optionsFor(object, data);

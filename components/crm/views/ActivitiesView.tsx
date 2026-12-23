@@ -29,7 +29,7 @@ export function ActivitiesView({ data, actions, permissions }: { data: CrmData; 
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState<SortState>({ key: "dueDate", direction: "desc" });
   const [page, setPage] = useState(1);
-  const pageSize = 6;
+  const pageSize = 10;
 
   const rows = useMemo(() => {
     const searched = data.activities.filter((activity) => activitySearchText(activity, data).includes(search.toLowerCase()));
