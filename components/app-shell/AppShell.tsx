@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useTransition, type MouseEvent } from "react";
 import { ShadowBoundary } from "@/components/shadow/ShadowBoundary";
 import { LoadingIndicator } from "@/components/ui/LoadingIndicator";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
@@ -35,9 +35,18 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
   const tHeader = useTranslations("header");
   const tNav = useTranslations("nav");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isNavigating, startNavigation] = useTransition();
   const activeHref = [...navigation]
     .sort((left, right) => right.href.length - left.href.length)
     .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.href;
+
+  // Hide the current page while the next one loads. Otherwise its buttons stay clickable,
+  // and a dialog opened from them disappears as soon as the new page is shown.
+  function handleNavigation(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    startNavigation(() => router.push(href));
+  }
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -89,7 +98,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
           {navigation.map((item) => {
             const active = item.href === activeHref;
             return (
-              <Link key={item.href} className={active ? "active" : ""} href={item.href} data-testid={item.testId}>
+              <Link key={item.href} className={active ? "active" : ""} href={item.href} data-testid={item.testId} onClick={(event) => handleNavigation(event, item.href)}>
                 {tNav(item.labelKey)}
               </Link>
             );
@@ -97,7 +106,14 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
         </nav>
 
         <ShadowBoundary name="crm-main-content" level={2} dataTestId="shadow-crm-main-content">
-          <main className="main-content" data-testid="main-content">{children}</main>
+          <main className="main-content" data-testid="main-content" aria-busy={isNavigating}>
+            {isNavigating ? (
+              <div className="route-loading" data-testid="route-loading-navigation">
+                <LoadingIndicator label="" size="lg" />
+              </div>
+            ) : null}
+            <div hidden={isNavigating}>{children}</div>
+          </main>
         </ShadowBoundary>
       </div>
     </ShadowBoundary>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LoadingIndicator } from "@/components/ui/LoadingIndicator";
 import type { Locale } from "@/i18n/routing";
@@ -9,6 +9,7 @@ import { findById, fullName, today, translateValue } from "../workspace/helpers"
 import type { ConvertLeadValues } from "../workspace/types";
 
 export function ConvertLeadModal({ data, leadId, isConverting, onClose, onConvert }: { data: CrmData; leadId: string; isConverting: boolean; onClose: () => void; onConvert: (values: ConvertLeadValues) => void }) {
+  const titleId = useId();
   const locale = useLocale() as Locale;
   const tCommon = useTranslations("common");
   const tCrm = useTranslations("crm");
@@ -47,11 +48,11 @@ export function ConvertLeadModal({ data, leadId, isConverting, onClose, onConver
   }
 
   return (
-    <div className="modal-backdrop" role="presentation">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <form className="modal" data-testid="modal-convert-lead" onSubmit={submit}>
         <div className="modal-header">
           <div>
-            <p className="eyebrow">{tCrm("actions.convertLead")}</p>
+            <p className="eyebrow" id={titleId}>{tCrm("actions.convertLead")}</p>
             <h2>{fullName(lead)}</h2>
           </div>
           <button type="button" className="icon-button" aria-label={tCommon("closeModal")} onClick={onClose} disabled={isConverting}>×</button>

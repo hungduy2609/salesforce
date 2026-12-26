@@ -3,7 +3,7 @@
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
-import { useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent } from "react";
 import { opportunityStages } from "@/lib/seed";
 import type { CrmData, OpportunityStage } from "@/lib/types";
 import { ObjectHeader, accountName, currency, slug, translateValue } from "../workspace/helpers";
@@ -20,9 +20,12 @@ function OpportunityKanban({ data, actions, permissions }: { data: CrmData; acti
   const tKanban = useTranslations("kanban");
   const tHome = useTranslations("home");
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  // Drag events can arrive before React re-renders, so handlers read the id from a ref.
+  const draggingIdRef = useRef<string | null>(null);
   const [dropStage, setDropStage] = useState<OpportunityStage | null>(null);
 
   function endDrag() {
+    draggingIdRef.current = null;
     setDraggingId(null);
     setDropStage(null);
   }
@@ -30,11 +33,12 @@ function OpportunityKanban({ data, actions, permissions }: { data: CrmData; acti
   function handleDragStart(event: DragEvent, id: string) {
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", id);
+    draggingIdRef.current = id;
     setDraggingId(id);
   }
 
   function handleDragOver(event: DragEvent, stage: OpportunityStage) {
-    if (!draggingId) return;
+    if (!draggingIdRef.current) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     setDropStage(stage);
@@ -46,9 +50,10 @@ function OpportunityKanban({ data, actions, permissions }: { data: CrmData; acti
   }
 
   function handleDrop(event: DragEvent, stage: OpportunityStage) {
-    if (!draggingId) return;
+    const id = draggingIdRef.current;
+    if (!id) return;
     event.preventDefault();
-    actions.moveOpportunity(draggingId, stage);
+    actions.moveOpportunity(id, stage);
     // The card remounts in its new column, so its dragend may never reach React.
     endDrag();
   }
@@ -66,6 +71,7 @@ function OpportunityKanban({ data, actions, permissions }: { data: CrmData; acti
             <section
               className={`kanban-column${dropStage === stage ? " drop-target" : ""}`}
               key={stage}
+              aria-label={translateValue(stage, locale)}
               data-testid={`kanban-column-${slug(stage)}`}
               onDragOver={(event) => handleDragOver(event, stage)}
               onDragLeave={handleDragLeave}

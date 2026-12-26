@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LoadingIndicator } from "@/components/ui/LoadingIndicator";
 import type { Locale } from "@/i18n/routing";
@@ -28,6 +28,7 @@ import type { ActivityModalState, CurrentUser, ModalState, RecordMode } from "..
 import { objectMeta } from "../workspace/types";
 
 export function RecordModal({ data, modal, currentUser, ownerUsers, canTransferOwner, isSaving, onClose, onSave }: { data: CrmData; modal: NonNullable<ModalState>; currentUser: CurrentUser; ownerUsers: OwnerUser[]; canTransferOwner: boolean; isSaving: boolean; onClose: () => void; onSave: (object: CrmObject, mode: RecordMode, values: Record<string, string>, id?: string) => void }) {
+  const titleId = useId();
   const locale = useLocale() as Locale;
   const tCommon = useTranslations("common");
   const source = modal.id ? findById(recordsForObject(data, modal.object), modal.id) : undefined;
@@ -57,12 +58,12 @@ export function RecordModal({ data, modal, currentUser, ownerUsers, canTransferO
   const objectName = translateValue(modal.object, locale);
 
   return (
-    <div className="modal-backdrop" role="presentation">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <form className="modal" data-testid={`modal-${meta.test}-form`} onSubmit={submit}>
         <div className="modal-header">
           <div>
             <p className="eyebrow">{translateValue(capitalize(modal.mode), locale)}</p>
-            <h2>{modal.mode === "edit" ? tCommon("edit") : translateValue("New", locale)} {objectName}</h2>
+            <h2 id={titleId}>{modal.mode === "edit" ? tCommon("edit") : translateValue("New", locale)} {objectName}</h2>
           </div>
           <button type="button" className="icon-button" aria-label={tCommon("closeModal")} onClick={onClose} disabled={isSaving}>×</button>
         </div>
@@ -82,6 +83,7 @@ export function RecordModal({ data, modal, currentUser, ownerUsers, canTransferO
 }
 
 export function ActivityFormModal({ data, modal, currentUser, ownerUsers, canTransferOwner, isSaving, onClose, onSave }: { data: CrmData; modal: ActivityModalState; currentUser: CurrentUser; ownerUsers: OwnerUser[]; canTransferOwner: boolean; isSaving: boolean; onClose: () => void; onSave: (values: Record<string, string>) => void }) {
+  const titleId = useId();
   const locale = useLocale() as Locale;
   const tCommon = useTranslations("common");
   const tModal = useTranslations("modals");
@@ -116,10 +118,10 @@ export function ActivityFormModal({ data, modal, currentUser, ownerUsers, canTra
   }
 
   return (
-    <div className="modal-backdrop" role="presentation">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <form className="modal compact" data-testid="modal-activity-form" onSubmit={(event) => { event.preventDefault(); onSave(values); }}>
         <div className="modal-header">
-          <div><p className="eyebrow">{tActivities("title")}</p><h2>{safeModal.mode === "edit" ? tModal("editActivity") : tModal("newActivity")}</h2></div>
+          <div><p className="eyebrow">{tActivities("title")}</p><h2 id={titleId}>{safeModal.mode === "edit" ? tModal("editActivity") : tModal("newActivity")}</h2></div>
           <button type="button" className="icon-button" aria-label={tCommon("closeModal")} onClick={onClose} disabled={isSaving}>×</button>
         </div>
         <label>{translateValue("Type", locale)}<select data-testid="select-activity-type" value={values.type} onChange={(event) => change("type", event.target.value)}>{["Call", "Task", "Note", "Email"].map((type) => <option key={type} value={type}>{translateValue(type, locale)}</option>)}</select></label>
