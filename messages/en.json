@@ -103,7 +103,7 @@
     "deleteManyBody": "This removes the {count} selected records from the local seeded workspace.",
     "confirmReset": "Confirm Reset",
     "resetTitle": "Reset All Data?",
-    "resetBody": "This permanently deletes all CRM records and restores the demo workspace to its original seed data.",
+    "resetBody": "This permanently deletes all leads, accounts, contacts, opportunities and activities. User accounts are kept. This cannot be undone.",
     "saveActivity": "Save Activity",
     "editActivity": "Edit Activity",
     "newActivity": "New Activity",
