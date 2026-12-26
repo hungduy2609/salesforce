@@ -25,6 +25,7 @@ type AppShellUser = {
   email: string;
   initials: string;
   roleLabel: string;
+  canReset?: boolean;
 };
 
 export function AppShell({ children, user }: { children: React.ReactNode; user: AppShellUser }) {
@@ -34,7 +35,10 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
   const tCommon = useTranslations("common");
   const tHeader = useTranslations("header");
   const tNav = useTranslations("nav");
+  const tModals = useTranslations("modals");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [isNavigating, startNavigation] = useTransition();
   const activeHref = [...navigation]
     .sort((left, right) => right.href.length - left.href.length)
@@ -46,6 +50,19 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     startNavigation(() => router.push(href));
+  }
+
+  async function handleReset() {
+    setIsResetting(true);
+    setConfirmReset(false);
+    try {
+      await fetch("/api/crm/reset", { method: "POST" });
+    } catch {
+      // ignore — non-DB mode returns 503; refresh still reloads seed data
+    } finally {
+      setIsResetting(false);
+      router.refresh();
+    }
   }
 
   async function handleLogout() {
@@ -83,6 +100,11 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
             <LanguageSwitch />
             <button data-testid="btn-help">{tHeader("help")}</button>
             <button data-testid="btn-settings">{tHeader("settings")}</button>
+            {user.canReset && (
+              <button className="button danger" data-testid="btn-reset-all" onClick={() => setConfirmReset(true)} disabled={isResetting}>
+                {isResetting ? <LoadingIndicator label={tCommon("resetting")} size="sm" /> : tHeader("resetAll")}
+              </button>
+            )}
             <div className="profile-pill" data-testid="profile-menu" title={`${user.email} - ${user.roleLabel}`}>
               <span>{user.initials}</span>
               <b>{user.name}</b>
@@ -104,6 +126,19 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
             );
           })}
         </nav>
+
+        {confirmReset && (
+          <div className="modal-backdrop" role="presentation">
+            <section className="modal compact" data-testid="modal-confirm-reset" role="dialog" aria-modal="true">
+              <div className="modal-header"><div><p className="eyebrow">{tModals("confirmReset")}</p><h2>{tModals("resetTitle")}</h2></div></div>
+              <p className="muted">{tModals("resetBody")}</p>
+              <div className="modal-footer">
+                <button className="button" data-testid="btn-cancel-reset" onClick={() => setConfirmReset(false)}>{tCommon("cancel")}</button>
+                <button className="button danger" data-testid="btn-confirm-reset" onClick={handleReset}>{tHeader("resetAll")}</button>
+              </div>
+            </section>
+          </div>
+        )}
 
         <ShadowBoundary name="crm-main-content" level={2} dataTestId="shadow-crm-main-content">
           <main className="main-content" data-testid="main-content" aria-busy={isNavigating}>
