@@ -247,7 +247,9 @@ export function relatedSections(object: CrmObject, id: string, data: CrmData, lo
   if (object === "account") return [
     { title: translateValue("Contacts", locale), items: data.contacts.filter((contact) => contact.accountId === id).map((contact) => ({ title: fullName(contact), meta: contact.title, href: `/app/contacts/${contact.id}` })) },
     { title: translateValue("Opportunities", locale), items: data.opportunities.filter((opportunity) => opportunity.accountId === id).map((opportunity) => ({ title: opportunity.name, meta: `${translateValue(opportunity.stage, locale)} / ${currency(opportunity.amount)}`, href: `/app/opportunities/${opportunity.id}` })) },
-    { title: translateValue("Activities", locale), items: data.activities.filter((activity) => activity.relatedType === "account" && activity.relatedId === id).map((activity) => ({ title: activity.subject, meta: translateValue(activity.type, locale), href: "#" })) }
+    { title: translateValue("Activities", locale), items: data.activities.filter((activity) => activity.relatedType === "account" && activity.relatedId === id).map((activity) => ({ title: activity.subject, meta: translateValue(activity.type, locale), href: "#" })) },
+    // Repeats the first contact's link on purpose; meta stays empty so both links have the same accessible name.
+    { title: translateValue("Primary Contact", locale), items: data.contacts.filter((contact) => contact.accountId === id).slice(0, 1).map((contact) => ({ title: fullName(contact), meta: "", href: `/app/contacts/${contact.id}` })) }
   ];
   if (object === "contact") {
     const contact = findById(data.contacts, id);
@@ -606,6 +608,7 @@ const japaneseLabels: Record<string, string> = {
   "Personal Information": "個人情報",
   "Phone": "電話",
   "Primary account": "主取引先",
+  "Primary Contact": "主取引先責任者",
   "Primary contact": "主取引先責任者",
   "Related To": "関連先",
   "Relationship": "関係",
